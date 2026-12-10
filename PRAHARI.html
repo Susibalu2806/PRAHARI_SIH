@@ -1,0 +1,2427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>CYBER SHIELD AI | Predict • Alert • Prevent</title>
+
+<!-- External libraries -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://unpkg.com/cytoscape/dist/cytoscape.min.js"></script>
+
+<style>
+:root {
+    --bg: #050914;
+    --panel: rgba(10, 20, 36, 0.95);
+    --panel2: #0a1526;
+    --cyan: #00e5ff;
+    --blue: #2f80ff;
+    --green: #00e68a;
+    --orange: #ff9f1c;
+    --red: #ff3b5c;
+    --text: #f4f8ff;
+    --muted: #8fa4bb;
+    --border: rgba(0, 229, 255, 0.18);
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: Inter, "Segoe UI", Arial, sans-serif;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+}
+
+/* Cyber grid */
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: -2;
+    background:
+        linear-gradient(rgba(0,229,255,.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,229,255,.035) 1px, transparent 1px);
+    background-size: 45px 45px;
+}
+
+body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: -1;
+    background:
+        radial-gradient(circle at 20% 10%, rgba(0,229,255,.10), transparent 30%),
+        radial-gradient(circle at 80% 80%, rgba(47,128,255,.08), transparent 30%);
+}
+
+/* LOGIN */
+#loginScreen {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.login-box {
+    width: min(430px, 100%);
+    padding: 40px;
+    border-radius: 24px;
+    background: rgba(8, 17, 31, .94);
+    border: 1px solid var(--border);
+    box-shadow: 0 0 50px rgba(0,229,255,.08);
+}
+
+.login-logo {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.shield {
+    font-size: 52px;
+}
+
+.login-logo h1 {
+    letter-spacing: 3px;
+    margin-top: 10px;
+    color: var(--cyan);
+}
+
+.login-logo p {
+    color: var(--muted);
+    margin-top: 8px;
+    font-size: 13px;
+}
+
+.input-group {
+    margin-top: 18px;
+}
+
+.input-group label {
+    display: block;
+    color: var(--muted);
+    font-size: 13px;
+    margin-bottom: 8px;
+}
+
+input, select {
+    width: 100%;
+    padding: 14px;
+    background: #07111f;
+    border: 1px solid #22364d;
+    color: white;
+    border-radius: 10px;
+    outline: none;
+}
+
+input:focus, select:focus {
+    border-color: var(--cyan);
+    box-shadow: 0 0 15px rgba(0,229,255,.15);
+}
+
+.btn {
+    border: none;
+    padding: 14px 20px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-weight: 700;
+    transition: .25s;
+}
+
+.btn-primary {
+    background: var(--cyan);
+    color: #031018;
+}
+
+.btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0 25px rgba(0,229,255,.4);
+}
+
+.btn-secondary {
+    background: transparent;
+    border: 1px solid #294158;
+    color: white;
+}
+
+.full {
+    width: 100%;
+    margin-top: 24px;
+}
+
+/* MAIN APP */
+#app {
+    display: none;
+}
+
+header {
+    height: 72px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 5%;
+    background: rgba(5,9,20,.92);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    backdrop-filter: blur(12px);
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.brand h1 {
+    font-size: 19px;
+    letter-spacing: 2px;
+}
+
+.brand h1 span {
+    color: var(--cyan);
+}
+
+.brand small {
+    color: var(--muted);
+}
+
+.header-right {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.system-live {
+    color: var(--green);
+    font-size: 12px;
+}
+
+.user-box {
+    font-size: 13px;
+    color: var(--muted);
+}
+
+nav {
+    display: flex;
+    gap: 18px;
+}
+
+nav a {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 13px;
+}
+
+nav a:hover {
+    color: var(--cyan);
+}
+
+/* GENERAL */
+.container {
+    width: min(1400px, 92%);
+    margin: auto;
+}
+
+section {
+    padding: 70px 0;
+}
+
+.section-head {
+    margin-bottom: 28px;
+}
+
+.section-head h2 {
+    font-size: clamp(26px, 4vw, 38px);
+}
+
+.section-head p {
+    color: var(--muted);
+    margin-top: 8px;
+}
+
+.card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 22px;
+}
+
+.card-title {
+    font-size: 14px;
+    color: var(--cyan);
+    letter-spacing: 1px;
+    margin-bottom: 18px;
+}
+
+/* DASHBOARD */
+.hero-dashboard {
+    padding-top: 45px;
+}
+
+.welcome {
+    margin-bottom: 30px;
+}
+
+.welcome h2 {
+    font-size: 34px;
+}
+
+.welcome span {
+    color: var(--cyan);
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+}
+
+.stat-card {
+    padding: 22px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+}
+
+.stat-card p {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.stat-card h3 {
+    font-size: 28px;
+    color: var(--cyan);
+    margin-top: 10px;
+}
+
+.command-grid {
+    display: grid;
+    grid-template-columns: 1fr 1.6fr 1fr;
+    gap: 18px;
+    margin-top: 20px;
+}
+
+.case-item {
+    padding: 15px;
+    margin-bottom: 12px;
+    background: #081321;
+    border-radius: 10px;
+    border-left: 4px solid var(--red);
+    cursor: pointer;
+}
+
+.case-item:hover {
+    background: #0b192b;
+}
+
+.case-item.medium {
+    border-color: var(--orange);
+}
+
+.case-item.low {
+    border-color: var(--cyan);
+}
+
+.case-item h4 {
+    font-size: 13px;
+}
+
+.case-item p {
+    color: var(--muted);
+    font-size: 12px;
+    margin-top: 6px;
+}
+
+/* MAP */
+.map-box {
+    height: 410px;
+    position: relative;
+    overflow: hidden;
+    background:
+        radial-gradient(circle at center, rgba(0,229,255,.1), transparent 55%),
+        #07111e;
+}
+
+.map-grid {
+    position: absolute;
+    inset: 0;
+    background:
+        linear-gradient(rgba(0,229,255,.08) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,229,255,.08) 1px, transparent 1px);
+    background-size: 42px 42px;
+}
+.map-header {
+    position:absolute; top:14px; left:18px; right:18px;
+    display:flex; justify-content:space-between; z-index:5;
+    font-size:10px; letter-spacing:1px; color:var(--muted);
+}
+.map-header span:last-child { color:var(--cyan); font-weight:700; }
+.india-map-svg {
+    position:absolute; inset:4%; width:92%; height:92%; z-index:1;
+}
+.india-outline {
+    fill:rgba(0,229,255,.055);
+    stroke:rgba(0,229,255,.55);
+    stroke-width:3;
+    filter:drop-shadow(0 0 12px rgba(0,229,255,.20));
+}
+.state-highlight {
+    fill:rgba(255,59,92,.28);
+    stroke:var(--red);
+    stroke-width:4;
+    opacity:.9;
+    transition:all .35s ease;
+}
+.location-marker {
+    position:absolute; z-index:4; transform:translate(-50%,-50%);
+    border:0; background:transparent; color:white; cursor:pointer;
+    text-align:center; padding:5px;
+}
+.marker-dot {
+    display:block; width:15px; height:15px; margin:auto;
+    border-radius:50%; background:var(--orange);
+    box-shadow:0 0 18px var(--orange); transition:.25s;
+}
+.marker-label {
+    display:block; margin-top:4px; font-size:9px;
+    white-space:nowrap; text-shadow:0 1px 5px #000;
+}
+.location-marker:hover .marker-dot,
+.location-marker.selected .marker-dot {
+    width:24px; height:24px; background:var(--red);
+    box-shadow:0 0 30px var(--red);
+}
+.location-marker.selected .marker-label {
+    color:var(--cyan); font-weight:800;
+}
+.map-center-info {
+    position:absolute; right:18px; bottom:16px; z-index:5;
+    min-width:145px; padding:12px 14px;
+    background:rgba(5,9,20,.88); border:1px solid var(--border);
+    border-radius:10px; text-align:right;
+}
+.map-center-info strong { display:block; color:white; font-size:15px; }
+.map-center-info span { display:block; color:var(--muted); font-size:10px; margin-top:3px; }
+.map-center-info b { display:block; color:var(--cyan); margin-top:5px; font-size:16px; }
+
+
+.zone {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    text-align: center;
+    cursor: pointer;
+}
+
+.zone-dot {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    margin: auto;
+}
+
+.zone-dot.critical {
+    background: var(--red);
+    box-shadow: 0 0 35px var(--red);
+    animation: pulse 1.4s infinite;
+}
+
+.zone-dot.high {
+    background: var(--orange);
+    box-shadow: 0 0 25px var(--orange);
+}
+
+.zone-dot.safe {
+    background: var(--green);
+    box-shadow: 0 0 20px var(--green);
+}
+
+.zone p {
+    margin-top: 7px;
+    font-size: 10px;
+    white-space: nowrap;
+}
+
+
+@keyframes pulse {
+    0%,100% { transform: scale(1); }
+    50% { transform: scale(1.6); }
+}
+
+.map-info {
+    margin-top: 15px;
+    padding: 13px;
+    border-radius: 10px;
+    background: #07111f;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+/* RISK */
+.risk-center {
+    text-align: center;
+}
+
+.risk-circle {
+    width: 170px;
+    height: 170px;
+    border-radius: 50%;
+    border: 12px solid var(--red);
+    margin: 20px auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+    font-weight: 800;
+    color: var(--red);
+    box-shadow: 0 0 35px rgba(255,59,92,.25);
+}
+
+.risk-center p {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.critical-text {
+    color: var(--red);
+    font-weight: bold;
+    margin-top: 10px;
+}
+
+/* PREDICTION */
+.prediction-grid {
+    display: grid;
+    grid-template-columns: 1fr 1.2fr;
+    gap: 20px;
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+}
+
+.form-group label {
+    display: block;
+    color: var(--muted);
+    font-size: 12px;
+    margin-bottom: 7px;
+}
+
+.analyze-status {
+    display: none;
+    margin-top: 18px;
+    color: var(--cyan);
+    font-size: 13px;
+}
+
+.prediction-output {
+    min-height: 420px;
+}
+
+.empty-state {
+    height: 100%;
+    min-height: 360px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    color: var(--muted);
+}
+
+.prediction-result {
+    display: none;
+}
+
+.prediction-result.active {
+    display: block;
+    animation: fadeIn .5s ease;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(15px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.zone-result {
+    padding: 16px;
+    margin-top: 12px;
+    background: #07111f;
+    border-radius: 12px;
+    border-left: 4px solid var(--cyan);
+}
+
+.zone-result.first {
+    border-color: var(--red);
+}
+
+.zone-result.second {
+    border-color: var(--orange);
+}
+
+.zone-result h4 {
+    display: flex;
+    justify-content: space-between;
+}
+
+.bar-bg {
+    height: 8px;
+    background: #17293c;
+    border-radius: 10px;
+    margin-top: 10px;
+    overflow: hidden;
+}
+
+.bar {
+    height: 100%;
+    background: var(--cyan);
+    border-radius: inherit;
+}
+
+/* EXPLAINABLE AI */
+.explain-grid {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    gap: 20px;
+}
+
+.explanation-list {
+    display: grid;
+    gap: 12px;
+}
+
+.reason {
+    padding: 15px;
+    background: #07111f;
+    border-radius: 10px;
+    border-left: 3px solid var(--cyan);
+}
+
+.reason p {
+    color: var(--muted);
+    font-size: 13px;
+    margin-top: 5px;
+}
+
+/* NETWORK */
+#cy {
+    height: 550px;
+    background: #06101c;
+    border-radius: 15px;
+    border: 1px solid var(--border);
+}
+
+.network-info {
+    margin-top: 15px;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+/* ALERTS */
+.alert-grid {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    gap: 20px;
+}
+
+.alert-critical {
+    border-color: rgba(255,59,92,.55);
+    background: linear-gradient(135deg, rgba(255,59,92,.08), rgba(8,17,31,.95));
+}
+
+.alert-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.badge-critical {
+    background: var(--red);
+    padding: 7px 12px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: bold;
+}
+
+.alert-data {
+    display: grid;
+    grid-template-columns: repeat(2,1fr);
+    gap: 12px;
+    margin-top: 22px;
+}
+
+.alert-data div {
+    padding: 14px;
+    background: rgba(0,0,0,.2);
+    border-radius: 10px;
+}
+
+.alert-data p {
+    color: var(--muted);
+    font-size: 11px;
+}
+
+.alert-data h4 {
+    margin-top: 7px;
+}
+
+.recommendation {
+    margin-top: 20px;
+    padding: 18px;
+    background: #07111f;
+    border-radius: 12px;
+}
+
+.recommendation ol {
+    margin-left: 20px;
+    color: var(--muted);
+    line-height: 1.9;
+    font-size: 13px;
+}
+
+/* AUDIT */
+.audit-log {
+    max-height: 320px;
+    overflow-y: auto;
+}
+
+.audit-item {
+    padding: 12px;
+    border-bottom: 1px solid #16283b;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.audit-item span {
+    color: var(--cyan);
+}
+
+footer {
+    padding: 35px;
+    text-align: center;
+    color: var(--muted);
+    border-top: 1px solid var(--border);
+    font-size: 12px;
+}
+
+/* Responsive */
+@media(max-width: 1050px) {
+    .command-grid,
+    .prediction-grid,
+    .explain-grid,
+    .alert-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .stats {
+        grid-template-columns: repeat(2,1fr);
+    }
+}
+
+@media(max-width: 700px) {
+    nav {
+        display: none;
+    }
+
+    .header-right {
+        gap: 8px;
+    }
+
+    header {
+        padding: 0 4%;
+    }
+
+    .stats,
+    .form-grid,
+    .alert-data {
+        grid-template-columns: 1fr;
+    }
+
+    section {
+        padding: 45px 0;
+    }
+
+    #cy {
+        height: 430px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<!-- ================= LOGIN ================= -->
+
+<div id="loginScreen">
+
+    <div class="login-box">
+
+        <div class="login-logo">
+            <div class="shield">🛡️</div>
+            <h1>CYBER SHIELD AI</h1>
+            <p>SECURE CYBERCRIME INTELLIGENCE PLATFORM</p>
+        </div>
+
+        <div class="input-group">
+            <label>OFFICER ID</label>
+            <input id="officerName" placeholder="Enter officer / analyst ID">
+        </div>
+
+        <div class="input-group">
+            <label>ROLE</label>
+
+            <select id="role">
+                <option value="ADMIN">ADMIN — Full Access</option>
+                <option value="ANALYST">ANALYST — Intelligence Analysis</option>
+                <option value="OFFICER">OFFICER — Alert Monitoring</option>
+            </select>
+        </div>
+
+        <div class="input-group">
+            <label>SECURE ACCESS CODE</label>
+            <input type="password" id="password" placeholder="••••••••">
+        </div>
+
+        <button class="btn btn-primary full" onclick="login()">
+            🔐 SECURE LOGIN
+        </button>
+
+        <p style="color:#637a91;font-size:11px;text-align:center;margin-top:18px;">
+            Multi-level access control enabled • Activity monitoring active
+        </p>
+
+    </div>
+
+</div>
+
+
+<!-- ================= MAIN APPLICATION ================= -->
+
+<div id="app">
+
+<header>
+
+    <div class="brand">
+        <span style="font-size:28px;">🛡️</span>
+
+        <div>
+            <h1>CYBER <span>SHIELD AI</span></h1>
+            <small>Predict • Alert • Prevent</small>
+        </div>
+    </div>
+
+    <nav>
+        <a href="#dashboard">Dashboard</a>
+        <a href="#prediction">Prediction</a>
+        <a href="#network">Network</a>
+        <a href="#explainable">Explainable AI</a>
+        <a href="#alerts">Alerts</a>
+    </nav>
+
+    <div class="header-right">
+        <div class="system-live">● SYSTEM LIVE</div>
+
+        <div class="user-box">
+            <span id="currentUser"></span><br>
+            <small id="currentRole"></small>
+        </div>
+    </div>
+
+</header>
+
+
+<main class="container">
+
+<!-- ================= DASHBOARD ================= -->
+
+<section id="dashboard" class="hero-dashboard">
+
+    <div class="welcome">
+        <h2>CYBERCRIME <span>COMMAND CENTER</span></h2>
+        <p style="color:var(--muted);margin-top:8px;">
+            Real-time threat intelligence and predictive cash-out analysis.
+        </p>
+    </div>
+
+    <div class="stats">
+
+        <div class="stat-card">
+            <p>ACTIVE CASES</p>
+            <h3>1,248</h3>
+        </div>
+
+        <div class="stat-card">
+            <p>HIGH-RISK CASES</p>
+            <h3>87</h3>
+        </div>
+
+        <div class="stat-card">
+            <p>MODEL CONFIDENCE</p>
+            <h3>92.4%</h3>
+        </div>
+
+        <div class="stat-card">
+            <p>ACTIVE ALERTS</p>
+            <h3 id="alertCount">356</h3>
+        </div>
+
+    </div>
+
+
+    <div class="command-grid">
+
+        <!-- Live Cases -->
+
+        <div class="card">
+
+            <div class="card-title">LIVE CYBERCRIME CASES</div>
+
+            <div class="case-item" onclick="loadCase(250000)">
+                <h4>🔴 CYB-10452</h4>
+                <p>₹2,50,000 Fraud</p>
+                <p>Risk Score: 94/100</p>
+            </div>
+
+            <div class="case-item medium" onclick="loadCase(85000)">
+                <h4>🟠 CYB-10453</h4>
+                <p>₹85,000 Fraud</p>
+                <p>Risk Score: 72/100</p>
+            </div>
+
+            <div class="case-item low" onclick="loadCase(30000)">
+                <h4>🟡 CYB-10454</h4>
+                <p>₹30,000 Fraud</p>
+                <p>Risk Score: 48/100</p>
+            </div>
+
+            <div class="case-item" onclick="loadCase(550000)">
+                <h4>🔴 CYB-10455</h4>
+                <p>₹5,50,000 Fraud</p>
+                <p>Risk Score: 96/100</p>
+            </div>
+
+        </div>
+
+
+        <!-- Intelligence Map -->
+
+        <div class="card">
+
+            <div class="card-title">🗺️ CASH-OUT INTELLIGENCE MAP</div>
+
+            <div class="map-box" id="indiaMapBox">
+                <div class="map-grid"></div>
+                <div class="map-header">
+                    <span>INDIA CASH-OUT LOCATION INTELLIGENCE</span>
+                    <span id="mapSelectedState">Tamil Nadu</span>
+                </div>
+
+                <svg class="india-map-svg" viewBox="0 0 700 560" aria-label="India map">
+                    <path class="india-outline"
+                        d="M190 42 L255 28 L318 48 L365 82 L425 95 L478 128
+                           L520 170 L560 214 L550 255 L575 300 L548 340
+                           L522 380 L490 414 L468 455 L440 493 L405 520
+                           L370 505 L342 470 L315 432 L280 400 L250 370
+                           L220 335 L198 300 L170 270 L148 232 L132 190
+                           L145 148 L165 110 Z"/>
+                    <path id="stateHighlight" class="state-highlight"
+                        d="M245 335 L280 310 L325 325 L350 360 L332 407 L288 420 L252 392 Z"/>
+                </svg>
+
+                <button class="location-marker" data-state="Delhi" data-city="New Delhi"
+                        style="left:51%;top:18%" onclick="selectMapLocation('Delhi','New Delhi')">
+                    <span class="marker-dot"></span><span class="marker-label">New Delhi</span>
+                </button>
+                <button class="location-marker" data-state="Rajasthan" data-city="Jaipur"
+                        style="left:43%;top:27%" onclick="selectMapLocation('Rajasthan','Jaipur')">
+                    <span class="marker-dot"></span><span class="marker-label">Jaipur</span>
+                </button>
+                <button class="location-marker" data-state="Gujarat" data-city="Ahmedabad"
+                        style="left:31%;top:42%" onclick="selectMapLocation('Gujarat','Ahmedabad')">
+                    <span class="marker-dot"></span><span class="marker-label">Ahmedabad</span>
+                </button>
+                <button class="location-marker" data-state="Maharashtra" data-city="Mumbai"
+                        style="left:32%;top:55%" onclick="selectMapLocation('Maharashtra','Mumbai')">
+                    <span class="marker-dot"></span><span class="marker-label">Mumbai</span>
+                </button>
+                <button class="location-marker" data-state="Uttar Pradesh" data-city="Lucknow"
+                        style="left:59%;top:31%" onclick="selectMapLocation('Uttar Pradesh','Lucknow')">
+                    <span class="marker-dot"></span><span class="marker-label">Lucknow</span>
+                </button>
+                <button class="location-marker" data-state="West Bengal" data-city="Kolkata"
+                        style="left:77%;top:48%" onclick="selectMapLocation('West Bengal','Kolkata')">
+                    <span class="marker-dot"></span><span class="marker-label">Kolkata</span>
+                </button>
+                <button class="location-marker" data-state="Telangana" data-city="Hyderabad"
+                        style="left:53%;top:61%" onclick="selectMapLocation('Telangana','Hyderabad')">
+                    <span class="marker-dot"></span><span class="marker-label">Hyderabad</span>
+                </button>
+                <button class="location-marker" data-state="Karnataka" data-city="Bengaluru"
+                        style="left:47%;top:70%" onclick="selectMapLocation('Karnataka','Bengaluru')">
+                    <span class="marker-dot"></span><span class="marker-label">Bengaluru</span>
+                </button>
+                <button class="location-marker" data-state="Andhra Pradesh" data-city="Vijayawada"
+                        style="left:58%;top:69%" onclick="selectMapLocation('Andhra Pradesh','Vijayawada')">
+                    <span class="marker-dot"></span><span class="marker-label">Vijayawada</span>
+                </button>
+                <button class="location-marker" data-state="Tamil Nadu" data-city="Chennai"
+                        style="left:59%;top:82%" onclick="selectMapLocation('Tamil Nadu','Chennai')">
+                    <span class="marker-dot"></span><span class="marker-label">Chennai</span>
+                </button>
+                <button class="location-marker" data-state="Kerala" data-city="Kochi"
+                        style="left:46%;top:86%" onclick="selectMapLocation('Kerala','Kochi')">
+                    <span class="marker-dot"></span><span class="marker-label">Kochi</span>
+                </button>
+
+                <div class="map-center-info">
+                    <strong id="mapPlaceName">Chennai</strong>
+                    <span id="mapPlaceArea" style="display:block;color:var(--orange);font-size:11px;font-weight:700;">T Nagar</span>
+                    <span id="mapPlaceState">Tamil Nadu</span>
+                    <b id="mapPlaceRisk">87%</b>
+                </div>
+            </div>
+
+            <div class="map-info" id="mapInfo">
+                Select a zone to view intelligence information.
+            </div>
+
+        </div>
+
+
+        <!-- Threat Score -->
+
+        <div class="card">
+
+            <div class="card-title">OVERALL THREAT SCORE</div>
+
+            <div class="risk-center">
+
+                <p>CASE CYB-10452</p>
+
+                <div class="risk-circle" id="dashboardRisk">
+                    94
+                </div>
+
+                <div class="critical-text" id="dashboardLevel">
+                    🔴 CRITICAL
+                </div>
+
+                <p style="margin-top:18px;">
+                    Prediction Confidence:
+                    <strong style="color:white;" id="dashboardConfidence">87%</strong>
+                </p>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+<!-- ================= FEATURE 1: AI PREDICTION ================= -->
+
+<section id="prediction">
+
+    <div class="section-head">
+        <h2>🧠 AI CASH-OUT PREDICTION ENGINE</h2>
+        <p>
+            Analyze complaint intelligence and predict the most probable cash-out zones.
+        </p>
+    </div>
+
+
+    <div class="prediction-grid">
+
+        <!-- Form -->
+
+        <div class="card">
+
+            <div class="card-title">CASE INTELLIGENCE INPUT</div>
+
+            <div class="form-grid">
+
+                <div class="form-group">
+                    <label>CASE ID</label>
+                    <input id="caseId" value="CYB-10452">
+                </div>
+
+                <div class="form-group">
+                    <label>FRAUD AMOUNT (₹)</label>
+                    <input type="number" id="amount" value="250000">
+                </div>
+
+                <div class="form-group">
+                    <label>FRAUD TYPE</label>
+                    <select id="fraudType">
+                        <option>UPI Fraud</option>
+                        <option>Online Banking Fraud</option>
+                        <option>Phishing</option>
+                        <option>OTP Fraud</option>
+                        <option>Investment Scam</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>TRANSACTION TIME</label>
+                    <input type="time" id="transactionTime" value="14:35">
+                </div>
+
+                <div class="form-group">
+                    <label>SUSPICIOUS ACCOUNT</label>
+                    <input id="accountId" value="XXXX-XXXX-1234">
+                </div>
+
+                <div class="form-group">
+                    <label>CONNECTED ENTITIES</label>
+                    <input type="number" id="entities" value="17">
+                </div>
+                <div class="form-group">
+                    <label>STATE</label>
+                    <select id="state" onchange="updateLocations()">
+                        <option>Tamil Nadu</option>
+                        <option>Andhra Pradesh</option>
+                        <option>Telangana</option>
+                        <option>Karnataka</option>
+                        <option>Kerala</option>
+                        <option>Maharashtra</option>
+                        <option>Delhi</option>
+                        <option>West Bengal</option>
+                        <option>Gujarat</option>
+                        <option>Rajasthan</option>
+                        <option>Uttar Pradesh</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>DISTRICT / CITY</label>
+                    <select id="location" onchange="handleCityChange()"></select>
+                </div>
+                <div class="form-group">
+                    <label>EXACT AREA / LOCALITY</label>
+                    <select id="area" onchange="updateAreaInfo()"></select>
+                </div>
+
+            </div>
+
+            <button class="btn btn-primary full" onclick="runPrediction()">
+                🧠 ANALYZE CYBER THREAT
+            </button>
+
+            <div class="analyze-status" id="analyzeStatus">
+                AI ENGINE INITIALIZING...
+            </div>
+
+        </div>
+
+
+        <!-- Output -->
+
+        <div class="card prediction-output">
+
+            <div class="card-title">PREDICTIVE INTELLIGENCE RESULT</div>
+
+            <div class="empty-state" id="emptyPrediction">
+                Enter or modify case intelligence, then run the AI prediction engine.
+            </div>
+
+
+            <div class="prediction-result" id="predictionResult">
+
+                <div style="text-align:center;margin-bottom:18px;">
+                    <h3 style="color:var(--red);">
+                        ⚠ HIGH-RISK CASH-OUT PREDICTION
+                    </h3>
+
+                    <p style="color:var(--muted);font-size:13px;margin-top:7px;">
+                        Top probable cash-out locations
+                    </p>
+                </div>
+
+
+                <div class="zone-result first">
+
+                    <h4>
+                        🥇 <span id="locationAName">Chennai</span>
+                        <span id="zoneAProbability">87%</span>
+                    </h4>
+
+                    <div class="bar-bg">
+                        <div class="bar" id="zoneABar" style="width:87%;"></div>
+                    </div>
+
+                    <p style="color:var(--muted);font-size:12px;margin-top:8px;">
+                        Estimated window: 15:00 – 16:30
+                    </p>
+
+                </div>
+
+
+                <div class="zone-result second">
+
+                    <h4>
+                        🥈 <span id="locationBName">Coimbatore</span>
+                        <span id="zoneBProbability">68%</span>
+                    </h4>
+
+                    <div class="bar-bg">
+                        <div class="bar" id="zoneBBar" style="width:68%;"></div>
+                    </div>
+
+                    <p style="color:var(--muted);font-size:12px;margin-top:8px;">
+                        Estimated window: 16:00 – 18:00
+                    </p>
+
+                </div>
+
+
+                <div class="zone-result">
+
+                    <h4>
+                        🥉 <span id="locationCName">Madurai</span>
+                        <span id="zoneCProbability">51%</span>
+                    </h4>
+
+                    <div class="bar-bg">
+                        <div class="bar" id="zoneCBar" style="width:51%;"></div>
+                    </div>
+
+                    <p style="color:var(--muted);font-size:12px;margin-top:8px;">
+                        Estimated window: 17:00 – 19:00
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+<!-- ================= FEATURE 2: NETWORK GRAPH ================= -->
+
+<section id="network">
+
+    <div class="section-head">
+        <h2>🕸️ FRAUD NETWORK INTELLIGENCE</h2>
+        <p>
+            Interactive relationship analysis between suspicious entities and predicted cash-out infrastructure.
+        </p>
+    </div>
+
+
+    <div id="cy"></div>
+
+    <div class="network-info" id="networkInfo">
+        Click any entity in the fraud network to inspect its intelligence.
+    </div>
+
+</section>
+
+
+<!-- ================= FEATURE 3 + 4 ================= -->
+
+<section id="explainable">
+
+    <div class="section-head">
+        <h2>🔍 EXPLAINABLE AI & RISK INTELLIGENCE</h2>
+        <p>
+            The system explains why a particular cash-out zone was predicted.
+        </p>
+    </div>
+
+
+    <div class="explain-grid">
+
+        <div class="card">
+
+            <div class="card-title">WHY DID AI SELECT ZONE A?</div>
+
+            <div class="explanation-list">
+
+                <div class="reason">
+                    <strong>🕸️ Fraud Network Correlation — 35%</strong>
+                    <p>
+                        The suspicious account is strongly connected with entities linked to Zone A.
+                    </p>
+                </div>
+
+                <div class="reason">
+                    <strong>📊 Historical Pattern — 28%</strong>
+                    <p>
+                        Similar historical complaint patterns show repeated activity near this zone.
+                    </p>
+                </div>
+
+                <div class="reason">
+                    <strong>📍 Geographic Intelligence — 20%</strong>
+                    <p>
+                        Zone A demonstrates a higher concentration of related intelligence indicators.
+                    </p>
+                </div>
+
+                <div class="reason">
+                    <strong>⏱️ Temporal Pattern — 10%</strong>
+                    <p>
+                        Current transaction timing aligns with observed activity windows.
+                    </p>
+                </div>
+
+                <div class="reason">
+                    <strong>💰 Transaction Risk — 7%</strong>
+                    <p>
+                        Transaction amount and entity activity contribute to the overall risk score.
+                    </p>
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="card">
+
+            <div class="card-title">FEATURE CONTRIBUTION</div>
+
+            <canvas id="explainChart"></canvas>
+
+            <div style="margin-top:25px;padding:16px;background:#07111f;border-radius:12px;">
+                <strong>AI CONFIDENCE:</strong>
+                <span style="color:var(--cyan);font-size:22px;margin-left:8px;"
+                      id="aiConfidence">87%</span>
+
+                <p style="color:var(--muted);font-size:12px;margin-top:10px;">
+                    Prediction confidence represents the model's comparative confidence among available predicted zones.
+                </p>
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+<!-- ================= FEATURE 5 ================= -->
+
+<section id="alerts">
+
+    <div class="section-head">
+        <h2>🚨 REAL-TIME ALERT & RESPONSE INTELLIGENCE</h2>
+        <p>
+            Transform predictive analytics into prioritized decision support.
+        </p>
+    </div>
+
+
+    <div class="alert-grid">
+
+        <div class="card alert-critical">
+
+            <div class="alert-top">
+
+                <div>
+                    <div class="card-title">CRITICAL INTELLIGENCE ALERT</div>
+                    <h2 id="alertCase">CYB-10452</h2>
+                </div>
+
+                <div class="badge-critical">
+                    🔴 CRITICAL
+                </div>
+
+            </div>
+
+
+            <div class="alert-data">
+
+                <div>
+                    <p>THREAT SCORE</p>
+                    <h4 id="alertRisk">94 / 100</h4>
+                </div>
+
+                <div>
+                    <p>PREDICTED ZONE</p>
+                    <h4 id="alertZone">ZONE A</h4>
+                </div>
+
+                <div>
+                    <p>PROBABILITY</p>
+                    <h4 id="alertProbability">87%</h4>
+                </div>
+
+                <div>
+                    <p>PRIORITY</p>
+                    <h4>IMMEDIATE REVIEW</h4>
+                </div>
+
+            </div>
+
+
+            <button class="btn btn-primary full" onclick="acknowledgeAlert()">
+                ✓ ACKNOWLEDGE INTELLIGENCE ALERT
+            </button>
+
+        </div>
+
+
+        <div class="card">
+
+            <div class="card-title">AI RESPONSE RECOMMENDATION</div>
+
+            <div class="recommendation">
+
+                <ol>
+                    <li>Prioritize verification of suspicious financial entities.</li>
+                    <li>Review linked complaints associated with the predicted zone.</li>
+                    <li>Monitor new intelligence indicators connected to the fraud network.</li>
+                    <li>Coordinate with the appropriate authorized response channel.</li>
+                    <li>Continue updating the prediction as new complaint data arrives.</li>
+                </ol>
+
+            </div>
+
+            <button class="btn btn-secondary full" onclick="generateReport()">
+                📄 GENERATE INTELLIGENCE REPORT
+            </button>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+<!-- ================= FEATURE 6 ================= -->
+
+<section id="security">
+
+    <div class="section-head">
+        <h2>🔐 SECURITY & AUDIT INTELLIGENCE</h2>
+        <p>
+            Role-based access and activity monitoring for sensitive cybercrime intelligence.
+        </p>
+    </div>
+
+
+    <div class="card">
+
+        <div class="card-title">
+            LIVE AUDIT LOG
+        </div>
+
+        <div class="audit-log" id="auditLog">
+
+            <div class="audit-item">
+                <span>SYSTEM</span> — Secure session initialized.
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+</main>
+
+
+<footer>
+
+    🛡️ CYBER SHIELD AI
+
+    <br><br>
+
+    Predictive Cybercrime Intelligence & Cash-Out Intervention Prototype
+
+    <br>
+
+    <span style="opacity:.6;">
+        Hackathon Prototype • Demo Intelligence Only
+    </span>
+
+</footer>
+
+</div>
+
+
+<script>
+
+/* =========================================================
+   FEATURE 6 — LOGIN AND ROLE BASED ACCESS
+========================================================= */
+
+let currentUser = "";
+let currentRole = "ANALYST";
+let threatScore = 94;
+let predictionConfidence = 87;
+
+function login() {
+
+    const name = document.getElementById("officerName").value.trim();
+    const role = document.getElementById("role").value;
+    const password = document.getElementById("password").value;
+
+    if (!name || !password) {
+        alert("Please enter Officer ID and Secure Access Code.");
+        return;
+    }
+
+    currentUser = name;
+    currentRole = role;
+
+    document.getElementById("loginScreen").style.display = "none";
+    document.getElementById("app").style.display = "block";
+
+    document.getElementById("currentUser").innerText = currentUser;
+    document.getElementById("currentRole").innerText = currentRole;
+
+    addAudit(
+        currentUser + " logged into CYBER SHIELD AI with role: " + currentRole
+    );
+
+}
+
+
+/* =========================================================
+   AUDIT LOG
+========================================================= */
+
+function addAudit(message) {
+
+    const auditLog = document.getElementById("auditLog");
+
+    const time = new Date().toLocaleTimeString();
+
+    const item = document.createElement("div");
+
+    item.className = "audit-item";
+
+    item.innerHTML =
+        "<span>" + time + "</span> — " + message;
+
+    auditLog.prepend(item);
+
+}
+
+
+/* =========================================================
+   DASHBOARD CASE LOADING
+========================================================= */
+
+function loadCase(amount) {
+
+    document.getElementById("amount").value = amount;
+
+    document.getElementById("prediction")
+        .scrollIntoView({ behavior: "smooth" });
+
+    addAudit(
+        currentUser + " opened a live cybercrime case with fraud amount ₹" + amount
+    );
+
+}
+
+
+/* =========================================================
+   FEATURE 1 — AI CASH-OUT PREDICTION
+   Demo simulation. Replace later with FastAPI/ML API.
+========================================================= */
+
+const stateLocations = {
+    "Tamil Nadu":["Chennai","Coimbatore","Madurai"],
+    "Andhra Pradesh":["Vijayawada","Tirupati","Visakhapatnam"],
+    "Telangana":["Hyderabad","Warangal","Nizamabad"],
+    "Karnataka":["Bengaluru","Mysuru","Mangaluru"],
+    "Kerala":["Kochi","Thiruvananthapuram","Kozhikode"],
+    "Maharashtra":["Mumbai","Pune","Nagpur"],
+    "Delhi":["New Delhi"],
+    "West Bengal":["Kolkata","Howrah","Siliguri"],
+    "Gujarat":["Ahmedabad","Surat","Vadodara"],
+    "Rajasthan":["Jaipur","Jodhpur","Udaipur"],
+    "Uttar Pradesh":["Lucknow","Kanpur","Varanasi"]
+};
+
+const locationRisk = {
+    Chennai:87,Coimbatore:72,Madurai:65,Vijayawada:67,Tirupati:63,
+    Visakhapatnam:70,Hyderabad:78,Warangal:61,Nizamabad:55,
+    Bengaluru:82,Mysuru:64,Mangaluru:58,Kochi:64,
+    Thiruvananthapuram:60,Kozhikode:57,Mumbai:75,Pune:70,Nagpur:62,
+    "New Delhi":69,Kolkata:71,Howrah:60,Siliguri:54,
+    Ahmedabad:68,Surat:65,Vadodara:57,Jaipur:61,Jodhpur:52,
+    Udaipur:48,Lucknow:64,Kanpur:58,Varanasi:55
+};
+
+/* Exact areas / localities inside every district (city), with
+   hotspot-level cash-out risk intelligence for each area. */
+const districtAreas = {
+    Chennai: ["T Nagar", "Anna Nagar", "Velachery", "Adyar", "Tambaram", "Porur"],
+    Coimbatore: ["RS Puram", "Gandhipuram", "Peelamedu", "Saibaba Colony", "Race Course"],
+    Madurai: ["Anna Nagar", "K.K. Nagar", "Tallakulam", "Simmakkal", "Goripalayam"],
+
+    Vijayawada: ["Benz Circle", "Governorpet", "Patamata", "Labbipet", "Machavaram"],
+    Tirupati: ["Renigunta Road", "Tiruchanoor", "Alipiri", "Korlagunta"],
+    Visakhapatnam: ["MVP Colony", "Dwaraka Nagar", "Gajuwaka", "Madhurawada", "Seethammadhara"],
+
+    Hyderabad: ["Banjara Hills", "Madhapur", "Secunderabad", "Kukatpally", "Dilsukhnagar", "Ameerpet"],
+    Warangal: ["Hanamkonda", "Kazipet", "Subedari"],
+    Nizamabad: ["Kanteshwar", "Vinayak Nagar", "Yellamma Gutta"],
+
+    Bengaluru: ["Koramangala", "Whitefield", "Indiranagar", "Electronic City", "Jayanagar", "Marathahalli"],
+    Mysuru: ["Vijayanagar", "Jayalakshmipuram", "Kuvempunagar"],
+    Mangaluru: ["Hampankatta", "Kadri", "Kankanady"],
+
+    Kochi: ["Marine Drive", "Fort Kochi", "Edappally", "Kakkanad", "Vyttila"],
+    Thiruvananthapuram: ["Pattom", "Kowdiar", "Vazhuthacaud", "Sasthamangalam"],
+    Kozhikode: ["Mananchira", "Palayam", "Cherootty Road"],
+
+    Mumbai: ["Andheri", "Bandra", "Dadar", "Borivali", "Powai", "Malad"],
+    Pune: ["Kothrud", "Hinjewadi", "Viman Nagar", "Kalyani Nagar", "Hadapsar"],
+    Nagpur: ["Sitabuldi", "Dharampeth", "Sadar", "Civil Lines"],
+
+    "New Delhi": ["Connaught Place", "Karol Bagh", "Dwarka", "Rohini", "Lajpat Nagar", "Saket"],
+
+    Kolkata: ["Park Street", "Salt Lake", "Ballygunge", "Gariahat", "New Town"],
+    Howrah: ["Shibpur", "Santragachi", "Belur"],
+    Siliguri: ["Hakimpara", "Sevoke Road", "Matigara"],
+
+    Ahmedabad: ["Navrangpura", "Satellite", "Bopal", "Maninagar", "Vastrapur"],
+    Surat: ["Adajan", "Vesu", "Katargam", "Varachha"],
+    Vadodara: ["Alkapuri", "Fatehgunj", "Sayajigunj"],
+
+    Jaipur: ["Malviya Nagar", "C-Scheme", "Vaishali Nagar", "Mansarovar"],
+    Jodhpur: ["Ratanada", "Sardarpura", "Paota"],
+    Udaipur: ["Fatehpura", "Hiran Magri", "Sukhadia Circle"],
+
+    Lucknow: ["Gomti Nagar", "Hazratganj", "Aliganj", "Indira Nagar"],
+    Kanpur: ["Swaroop Nagar", "Civil Lines", "Kakadeo"],
+    Varanasi: ["Lanka", "Sigra", "Cantonment"]
+};
+
+/* Deterministic per-area risk offset so every locality gets a distinct,
+   stable cash-out probability derived from its parent city's base risk. */
+const areaRisk = {};
+Object.keys(districtAreas).forEach(city => {
+    const base = locationRisk[city] || 60;
+    districtAreas[city].forEach((area, i) => {
+        const key = city + "::" + area;
+        const offset = (((i + 1) * 7 + area.length * 3) % 15) - 7;
+        let score = base + offset;
+        score = Math.max(30, Math.min(96, score));
+        areaRisk[key] = score;
+    });
+});
+
+const statePaths = {
+    "Tamil Nadu":"M245 335 L280 310 L325 325 L350 360 L332 407 L288 420 L252 392 Z",
+    "Karnataka":"M210 285 L255 275 L285 305 L270 350 L235 365 L210 330 Z",
+    "Andhra Pradesh":"M270 300 L330 285 L375 315 L350 355 L305 350 Z",
+    "Telangana":"M285 250 L335 240 L365 275 L330 305 L292 292 Z",
+    "Kerala":"M205 350 L240 360 L245 430 L220 455 L195 405 Z",
+    "Maharashtra":"M155 205 L235 185 L285 225 L270 285 L205 300 L165 265 Z",
+    "Delhi":"M275 90 L300 82 L315 100 L300 118 L275 110 Z",
+    "West Bengal":"M410 175 L465 155 L490 205 L460 245 L425 225 Z",
+    "Gujarat":"M100 175 L165 145 L205 190 L175 245 L120 230 Z",
+    "Rajasthan":"M145 80 L230 65 L275 105 L245 170 L175 155 L130 125 Z",
+    "Uttar Pradesh":"M285 115 L380 105 L420 145 L390 190 L315 175 L275 145 Z"
+};
+
+function updateLocations() {
+    const state = document.getElementById("state").value;
+    const select = document.getElementById("location");
+    select.innerHTML = "";
+
+    stateLocations[state].forEach(city => {
+        const option = document.createElement("option");
+        option.value = city;
+        option.textContent = city;
+        select.appendChild(option);
+    });
+
+    updateAreaOptions();
+}
+
+/* Populate the "Exact Area / Locality" dropdown for whichever
+   district/city is currently selected. */
+function updateAreaOptions() {
+    const city = document.getElementById("location").value;
+    const areaSelect = document.getElementById("area");
+    areaSelect.innerHTML = "";
+
+    (districtAreas[city] || [city]).forEach(area => {
+        const option = document.createElement("option");
+        option.value = area;
+        option.textContent = area;
+        areaSelect.appendChild(option);
+    });
+
+    updateAreaInfo();
+}
+
+/* Called whenever the DISTRICT/CITY dropdown changes by hand. */
+function handleCityChange() {
+    updateAreaOptions();
+}
+
+/* Called whenever the EXACT AREA dropdown changes by hand. */
+function updateAreaInfo() {
+    const state = document.getElementById("state").value;
+    const city = document.getElementById("location").value;
+    const area = document.getElementById("area").value;
+    updateMapForLocation(state, city, area);
+}
+
+function updateMapForLocation(state, city, area) {
+    if (!area) {
+        area = document.getElementById("area").value ||
+            (districtAreas[city] ? districtAreas[city][0] : city);
+    }
+
+    const cityRisk = locationRisk[city] || 60;
+    const risk = areaRisk[city + "::" + area] || cityRisk;
+
+    document.getElementById("mapSelectedState").innerText = state;
+    document.getElementById("mapPlaceName").innerText = city;
+    document.getElementById("mapPlaceArea").innerText = area;
+    document.getElementById("mapPlaceState").innerText = state;
+    document.getElementById("mapPlaceRisk").innerText = risk + "%";
+
+    document.querySelectorAll(".location-marker").forEach(marker => {
+        marker.classList.toggle(
+            "selected",
+            marker.dataset.state === state && marker.dataset.city === city
+        );
+    });
+
+    const highlight = document.getElementById("stateHighlight");
+    if (statePaths[state]) highlight.setAttribute("d", statePaths[state]);
+
+    document.getElementById("mapInfo").innerHTML =
+        "<strong style='color:var(--cyan)'>" + area + "</strong>, " + city + "<br>" +
+        state + "<br><br>Predicted cash-out probability: " + risk + "%";
+}
+
+function selectMapLocation(state, city) {
+    document.getElementById("state").value = state;
+    updateLocations();
+    document.getElementById("location").value = city;
+    updateAreaOptions();
+    updateMapForLocation(state, city, document.getElementById("area").value);
+}
+
+function runPrediction() {
+
+    const amount =
+        Number(document.getElementById("amount").value);
+
+    const entities =
+        Number(document.getElementById("entities").value);
+
+    const caseId =
+        document.getElementById("caseId").value;
+
+    const state = document.getElementById("state").value;
+    const selectedLocation = document.getElementById("location").value;
+    const selectedArea = document.getElementById("area").value;
+    const selectedRisk = areaRisk[selectedLocation + "::" + selectedArea] ||
+        locationRisk[selectedLocation] || 60;
+
+    const status =
+        document.getElementById("analyzeStatus");
+
+    if (!amount || !entities) {
+
+        alert(
+            "Please enter a valid fraud amount and number of connected entities."
+        );
+
+        return;
+    }
+
+    status.style.display = "block";
+
+    status.innerText =
+        "🔎 Extracting complaint intelligence...";
+
+    setTimeout(() => {
+
+        status.innerText =
+            "🕸️ Analyzing connected fraud entities...";
+
+    }, 700);
+
+    setTimeout(() => {
+
+        status.innerText =
+            "📍 Calculating geographic probability...";
+
+    }, 1400);
+
+    setTimeout(() => {
+
+        status.innerText =
+            "🧠 Generating predictive intelligence...";
+
+    }, 2100);
+
+    setTimeout(() => {
+
+        /*
+        DEMO SCORING LOGIC
+
+        Later replace this section with:
+        fetch("/predict", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify(...)
+        })
+        */
+
+        const amountFactor =
+            Math.min(amount / 100000, 4);
+
+        const entityFactor =
+            Math.min(entities / 10, 3);
+
+        let confidence =
+            Math.round(
+                selectedRisk * 0.65 +
+                amountFactor * 4 +
+                entityFactor * 4 +
+                Math.random() * 5
+            );
+
+        confidence = Math.min(confidence, 97);
+
+        let zoneB = confidence - (15 + Math.floor(Math.random() * 5));
+        let zoneC = zoneB - (14 + Math.floor(Math.random() * 5));
+
+        zoneB = Math.max(zoneB, 35);
+        zoneC = Math.max(zoneC, 20);
+
+        predictionConfidence = confidence;
+
+        threatScore =
+            Math.min(
+                100,
+                Math.round(
+                    confidence * 0.7 +
+                    entities * 0.8 +
+                    amountFactor * 3
+                )
+            );
+
+        if (threatScore < 50) {
+            threatScore = 50;
+        }
+
+        document.getElementById("zoneAProbability").innerText =
+            confidence + "%";
+
+        document.getElementById("zoneBProbability").innerText =
+            zoneB + "%";
+
+        document.getElementById("zoneCProbability").innerText =
+            zoneC + "%";
+
+        const alternatives =
+            stateLocations[state].filter(city => city !== selectedLocation);
+
+        document.getElementById("locationAName").innerText =
+            selectedArea + ", " + selectedLocation;
+        document.getElementById("locationBName").innerText =
+            alternatives[0] || selectedLocation;
+        document.getElementById("locationCName").innerText =
+            alternatives[1] || alternatives[0] || selectedLocation;
+
+        updateMapForLocation(state, selectedLocation, selectedArea);
+
+        document.getElementById("zoneABar").style.width =
+            confidence + "%";
+
+        document.getElementById("zoneBBar").style.width =
+            zoneB + "%";
+
+        document.getElementById("zoneCBar").style.width =
+            zoneC + "%";
+
+        document.getElementById("emptyPrediction").style.display =
+            "none";
+
+        document.getElementById("predictionResult")
+            .classList.add("active");
+
+        document.getElementById("dashboardRisk").innerText =
+            threatScore;
+
+        document.getElementById("dashboardConfidence").innerText =
+            confidence + "%";
+
+        document.getElementById("aiConfidence").innerText =
+            confidence + "%";
+
+        document.getElementById("alertCase").innerText =
+            caseId;
+
+        document.getElementById("alertZone").innerText =
+            selectedArea + ", " + selectedLocation;
+
+        document.getElementById("alertRisk").innerText =
+            threatScore + " / 100";
+
+        document.getElementById("alertProbability").innerText =
+            confidence + "%";
+
+        let level =
+            threatScore >= 85
+                ? "🔴 CRITICAL"
+                : threatScore >= 70
+                    ? "🟠 HIGH"
+                    : "🟡 MEDIUM";
+
+        document.getElementById("dashboardLevel").innerText =
+            level;
+
+        status.innerText =
+            "✓ PREDICTION COMPLETE";
+
+        updateChart();
+
+        addAudit(
+            currentUser +
+            " generated AI prediction for Case " +
+            caseId +
+            " — Zone A probability: " +
+            confidence + "%"
+        );
+
+    }, 2800);
+
+}
+
+
+/* =========================================================
+   FEATURE 3 — INTELLIGENCE MAP
+========================================================= */
+
+function showZone(zone, probability, level, description) {
+
+    document.getElementById("mapInfo").innerHTML =
+        "<strong style='color:var(--cyan)'>" +
+        zone +
+        "</strong><br>" +
+        "Probability: " +
+        probability +
+        " • Risk: " +
+        level +
+        "<br><br>" +
+        description;
+
+    addAudit(
+        currentUser +
+        " inspected intelligence map location: " +
+        zone
+    );
+
+}
+
+
+/* =========================================================
+   FEATURE 4 — EXPLAINABLE AI CHART
+========================================================= */
+
+let explainChart;
+
+function createChart() {
+
+    const ctx =
+        document.getElementById("explainChart");
+
+    explainChart = new Chart(ctx, {
+
+        type: "bar",
+
+        data: {
+
+            labels: [
+                "Network",
+                "Historical",
+                "Geographic",
+                "Time",
+                "Transaction"
+            ],
+
+            datasets: [{
+
+                label: "Contribution (%)",
+
+                data: [35, 28, 20, 10, 7],
+
+                backgroundColor: [
+                    "#00e5ff",
+                    "#2f80ff",
+                    "#00e68a",
+                    "#ff9f1c",
+                    "#ff3b5c"
+                ],
+
+                borderRadius: 8
+
+            }]
+
+        },
+
+        options: {
+
+            responsive: true,
+
+            plugins: {
+                legend: {
+                    labels: {
+                        color: "#dceaff"
+                    }
+                }
+            },
+
+            scales: {
+
+                y: {
+                    beginAtZero: true,
+                    max: 40,
+
+                    ticks: {
+                        color: "#8fa4bb"
+                    },
+
+                    grid: {
+                        color: "rgba(255,255,255,.08)"
+                    }
+                },
+
+                x: {
+
+                    ticks: {
+                        color: "#8fa4bb"
+                    },
+
+                    grid: {
+                        display: false
+                    }
+
+                }
+
+            }
+
+        }
+
+    });
+
+}
+
+function updateChart() {
+
+    if (!explainChart) return;
+
+    const network =
+        Math.min(
+            40,
+            Math.round(30 + predictionConfidence / 12)
+        );
+
+    const historical =
+        Math.round(27 + Math.random() * 4);
+
+    const geographic =
+        Math.round(18 + Math.random() * 4);
+
+    const temporal =
+        Math.round(8 + Math.random() * 3);
+
+    let transaction =
+        100 -
+        network -
+        historical -
+        geographic -
+        temporal;
+
+    transaction =
+        Math.max(transaction, 4);
+
+    explainChart.data.datasets[0].data = [
+
+        network,
+        historical,
+        geographic,
+        temporal,
+        transaction
+
+    ];
+
+    explainChart.update();
+
+}
+
+
+/* =========================================================
+   FEATURE 2 — INTERACTIVE FRAUD NETWORK
+========================================================= */
+
+const cy = cytoscape({
+
+    container: document.getElementById("cy"),
+
+    elements: [
+
+        {
+            data: {
+                id: "case",
+                label: "CASE\nCYB-10452",
+                type: "case",
+                info: "Cybercrime complaint. Risk score: 94/100."
+            }
+        },
+
+        {
+            data: {
+                id: "account",
+                label: "MULE\nACCOUNT",
+                type: "account",
+                info: "Suspicious account XXXX-XXXX-1234. Connected to multiple intelligence indicators."
+            }
+        },
+
+        {
+            data: {
+                id: "upi",
+                label: "SUSPICIOUS\nUPI ID",
+                type: "upi",
+                info: "Potentially suspicious payment identifier connected to the investigated case."
+            }
+        },
+
+        {
+            data: {
+                id: "phone",
+                label: "PHONE\nENTITY",
+                type: "phone",
+                info: "Phone identifier associated with connected intelligence records."
+            }
+        },
+
+        {
+            data: {
+                id: "atm",
+                label: "ATM / CASH-OUT\nINFRASTRUCTURE",
+                type: "atm",
+                info: "Potential cash-out infrastructure connected through historical intelligence patterns."
+            }
+        },
+
+        {
+            data: {
+                id: "zone",
+                label: "ZONE A\n87%",
+                type: "zone",
+                info: "Top predicted cash-out zone. Current confidence: 87%."
+            }
+        },
+
+
+        /* EDGES */
+
+        {
+            data: {
+                id: "e1",
+                source: "case",
+                target: "account"
+            }
+        },
+
+        {
+            data: {
+                id: "e2",
+                source: "case",
+                target: "upi"
+            }
+        },
+
+        {
+            data: {
+                id: "e3",
+                source: "account",
+                target: "phone"
+            }
+        },
+
+        {
+            data: {
+                id: "e4",
+                source: "account",
+                target: "atm"
+            }
+        },
+
+        {
+            data: {
+                id: "e5",
+                source: "upi",
+                target: "atm"
+            }
+        },
+
+        {
+            data: {
+                id: "e6",
+                source: "atm",
+                target: "zone"
+            }
+        }
+
+    ],
+
+    style: [
+
+        {
+            selector: "node",
+
+            style: {
+
+                "background-color": "#00e5ff",
+                "label": "data(label)",
+
+                "color": "#ffffff",
+                "font-size": "11px",
+
+                "text-wrap": "wrap",
+                "text-valign": "center",
+                "text-halign": "center",
+
+                "width": "110px",
+                "height": "110px",
+
+                "border-width": "2px",
+                "border-color": "#00e5ff"
+
+            }
+
+        },
+
+        {
+            selector: "node[type='case']",
+
+            style: {
+
+                "background-color": "#2f80ff"
+
+            }
+
+        },
+
+        {
+            selector: "node[type='account']",
+
+            style: {
+
+                "background-color": "#ff3b5c",
+                "border-color": "#ff3b5c"
+
+            }
+
+        },
+
+        {
+            selector: "node[type='upi']",
+
+            style: {
+
+                "background-color": "#ff9f1c",
+                "border-color": "#ff9f1c"
+
+            }
+
+        },
+
+        {
+            selector: "node[type='phone']",
+
+            style: {
+
+                "background-color": "#9b59ff",
+                "border-color": "#9b59ff"
+
+            }
+
+        },
+
+        {
+            selector: "node[type='atm']",
+
+            style: {
+
+                "background-color": "#00e68a",
+                "border-color": "#00e68a"
+
+            }
+
+        },
+
+        {
+            selector: "node[type='zone']",
+
+            style: {
+
+                "background-color": "#ff3b5c",
+                "border-color": "#ffffff",
+                "border-width": "4px"
+
+            }
+
+        },
+
+        {
+            selector: "edge",
+
+            style: {
+
+                "width": "3px",
+                "line-color": "rgba(0,229,255,.55)",
+                "curve-style": "bezier"
+
+            }
+
+        }
+
+    ],
+
+    layout: {
+
+        name: "cose",
+        animate: true,
+        padding: 50
+
+    }
+
+});
+
+
+cy.on("tap", "node", function(evt) {
+
+    const node = evt.target;
+
+    document.getElementById("networkInfo").innerHTML =
+        "<strong style='color:#00e5ff'>" +
+        node.data("label").replace("\n", " ") +
+        "</strong><br><br>" +
+        node.data("info");
+
+    addAudit(
+        currentUser +
+        " investigated network entity: " +
+        node.id()
+    );
+
+});
+
+
+/* =========================================================
+   FEATURE 5 — ALERT ACTIONS
+========================================================= */
+
+function acknowledgeAlert() {
+
+    const current =
+        Number(
+            document.getElementById("alertCount").innerText
+        );
+
+    document.getElementById("alertCount").innerText =
+        Math.max(0, current - 1);
+
+    alert(
+        "INTELLIGENCE ALERT ACKNOWLEDGED\n\n" +
+        "The case has been marked for authorized review."
+    );
+
+    addAudit(
+        currentUser +
+        " acknowledged critical intelligence alert for " +
+        document.getElementById("alertCase").innerText
+    );
+
+}
+
+
+function generateReport() {
+
+    const caseId =
+        document.getElementById("alertCase").innerText;
+
+    const report =
+        "CYBER SHIELD AI — INTELLIGENCE REPORT\n\n" +
+        "Case ID: " + caseId + "\n" +
+        "Threat Score: " + threatScore + "/100\n" +
+        "Predicted Cash-Out Location: " + document.getElementById("alertZone").innerText + "\n" +
+        "Prediction Confidence: " + predictionConfidence + "%\n\n" +
+        "KEY INTELLIGENCE INDICATORS:\n" +
+        "- Strong fraud network correlation\n" +
+        "- Historical pattern similarity\n" +
+        "- Geographic risk concentration\n" +
+        "- Temporal activity correlation\n\n" +
+        "RECOMMENDED PRIORITY:\n" +
+        "Immediate authorized review and response coordination.\n";
+
+    const blob =
+        new Blob([report], { type: "text/plain" });
+
+    const url =
+        URL.createObjectURL(blob);
+
+    const link =
+        document.createElement("a");
+
+    link.href = url;
+
+    link.download =
+        "CyberShield_" +
+        caseId +
+        "_Intelligence_Report.txt";
+
+    link.click();
+
+    URL.revokeObjectURL(url);
+
+    addAudit(
+        currentUser +
+        " generated intelligence report for " +
+        caseId
+    );
+
+}
+
+
+/* =========================================================
+   INITIALIZATION
+========================================================= */
+
+updateLocations();
+createChart();
+
+</script>
+
+</body>
+</html>
